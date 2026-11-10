@@ -4,11 +4,7 @@ const email = 'maru.garciam@gmail.com';
 
 <section class="section contact" id="contacto">
   <div class="container">
-    <h2>Hablemos</h2>
-    <p>Estoy buscando sumarme a un equipo. Si tenés una búsqueda abierta, escribime.</p>
-    <div class="mail">
-      <code id="email">{email}</code>
-      <button class="copy" id="copy" type="button">Copiar</button>
-    </div>
+    <h2>¿Tenés un proyecto en mente?</h2>
+    <p>Mandame un mail a <span class="mailwrap"><a class="mailcopy" id="email" href={`mailto:${email}`}>{email}</a><span class="copied" id="copied" role="status" aria-live="polite"></span></span> o escribime por <a href="https://wa.me/5492615889861" target="_blank" rel="noopener">WhatsApp</a>.</p>
   </div>
 </section>

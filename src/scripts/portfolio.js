@@ -1,10 +1,4 @@
-/*
- * Portfolio Maru Garcia: comportamiento del sitio.
- * Partes: scroll suave · ojo y paletas · copiar mail · tele "Sobre mí" · señal (líneas → barras de prueba)
- *
- * En WordPress GSAP y Lenis eran variables globales cargadas con <script>.
- * Acá se importan desde node_modules y Astro arma un solo archivo optimizado.
- */
+/* Portfolio Maru Garcia */
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import Lenis from 'lenis';
@@ -16,13 +10,9 @@ const isMobile=()=>matchMedia('(max-width: 767px)').matches;
 const hasGsap=true;
 gsap.registerPlugin(ScrollTrigger);
 
-// Si hay cortina de arranque pero esta página no tiene la señal (o hay movimiento reducido), se saca.
 if(html.classList.contains('booting')&&(reduce||!hasGsap||!document.getElementById('signal')))html.classList.remove('booting');
 
-/* ---------- ruido: grano analógico vivo ----------
-   Un solo canvas fijo. Las texturas se generan una vez y se redibujan con posición al azar
-   (~12 cuadros por segundo), así el grano "hierve" sin parecer una imagen pegada encima.
-   Tres niveles: base · hover sobre las barras · glitch (cambio de canal, interferencia). */
+/* ruido */
 const grain=(()=>{
   const c=document.createElement('canvas');
   c.id='grain';c.setAttribute('aria-hidden','true');
@@ -33,10 +23,9 @@ const grain=(()=>{
   for(let k=0;k<6;k++){
     const t=document.createElement('canvas');t.width=t.height=T;
     const tc=t.getContext('2d'), img=tc.createImageData(T,T), d=img.data;
-    // zonas con más y menos grano (orgánico, no uniforme); distancias "envueltas" para que la textura empalme
     const blobs=Array.from({length:5},()=>[Math.random()*T,Math.random()*T,18+Math.random()*60]);
     for(let y=0;y<T;y++){
-      const drop=Math.random()<.006?.15+Math.random()*.25:0; // alguna línea suelta, muy de vez en cuando
+      const drop=Math.random()<.006?.15+Math.random()*.25:0;
       for(let x=0;x<T;x++){
         let m=.45;
         for(const [bx,by,br] of blobs){
@@ -60,7 +49,7 @@ const grain=(()=>{
     g.setTransform(1,0,0,1,(Math.random()*T)|0,(Math.random()*T)|0);
     g.fillStyle=pick();g.fillRect(-T,-T,w+T*2,h+T*2);
     g.setTransform(1,0,0,1,0,0);
-    if(burst||S.signal>.05){ // bandas horizontales estiradas y corridas (solo en glitch e interferencia)
+    if(burst||S.signal>.05){
       const n=burst?4:2;
       for(let k=0;k<n;k++){
         g.save();
@@ -75,7 +64,7 @@ const grain=(()=>{
     c.style.filter=burst?`contrast(${(1.2+Math.random()*.4).toFixed(2)})`:'';
   }
   function resize(){
-    const s=isMobile()?2:1.5; // grano fino
+    const s=isMobile()?2:1.5;
     w=c.width=Math.ceil(innerWidth/s);h=c.height=Math.ceil(innerHeight/s);
     draw(performance.now());
   }
@@ -85,14 +74,14 @@ const grain=(()=>{
     requestAnimationFrame(loop);
   }
   resize();addEventListener('resize',resize);
-  if(!reduce)requestAnimationFrame(loop); // con movimiento reducido: grano quieto
+  if(!reduce)requestAnimationFrame(loop);
   return{
     set(k,v){S[k]=v},
     burst(ms){if(!reduce)S.burstUntil=Math.max(S.burstUntil,performance.now()+ms)}
   };
 })();
 
-/* ---------- scroll suave (Lenis + ScrollTrigger en el mismo reloj) ---------- */
+/* scroll suave */
 let lenis=null;
 if(!reduce){
   lenis=new Lenis({lerp:.09});
@@ -105,7 +94,7 @@ if(!reduce){
 const headerH=()=>document.querySelector('.header').offsetHeight;
 document.querySelectorAll('a[href*="#"]').forEach(a=>{
   const url=new URL(a.href,location.href);
-  if(!url.hash||url.pathname!==location.pathname)return; // links a otra página: navegación normal
+  if(!url.hash||url.pathname!==location.pathname)return;
   const id=url.hash, target=id==='#top'?document.body:document.querySelector(id);
   if(!target)return;
   a.addEventListener('click',e=>{
@@ -116,7 +105,7 @@ document.querySelectorAll('a[href*="#"]').forEach(a=>{
   });
 });
 
-/* ---------- ojo ---------- */
+/* ojo */
 const eye=document.getElementById('eye');
 if(!eye)return;
 const pupil=document.getElementById('pupil'), tab=document.getElementById('click');
@@ -128,8 +117,6 @@ function look(x,y){
 addEventListener('pointermove',e=>look(e.clientX,e.clientY),{passive:true});
 addEventListener('touchmove',e=>{const t=e.touches[0];if(t)look(t.clientX,t.clientY)},{passive:true});
 
-// Paletas del ojo, en orden: negro → hueso → azul tinta → petróleo → óxido
-// (matices de los colores de las barras, no los mismos)
 const themes=['dark','bone','ink','petrol','oxide'];
 let ti=0, tuneT, tabT;
 try{const s=+localStorage.getItem('maru-theme');if(themes[s])ti=s}catch(e){}
@@ -149,16 +136,28 @@ eye.addEventListener('click',()=>{
 });
 if(matchMedia('(hover: none)').matches){setTimeout(()=>tab.classList.add('show'),900);setTimeout(()=>tab.classList.remove('show'),3400)}
 
-/* ---------- copiar mail ---------- */
-const copy=document.getElementById('copy');
-if(copy)copy.addEventListener('click',()=>{
-  const el=document.getElementById('email');
-  const done=t=>{copy.textContent=t;setTimeout(()=>copy.textContent='Copiar',1800)};
-  const sel=()=>{const r=document.createRange();r.selectNodeContents(el);const s=getSelection();s.removeAllRanges();s.addRange(r);done('Seleccionado')};
-  try{navigator.clipboard.writeText(el.textContent).then(()=>done('Copiado'),sel)}catch(e){sel()}
+/* copiar mail */
+const mail=document.getElementById('email'), copied=document.getElementById('copied');
+const copyText=t=>{
+  if(navigator.clipboard&&window.isSecureContext)return navigator.clipboard.writeText(t);
+  return new Promise((ok,fail)=>{
+    const ta=document.createElement('textarea');ta.value=t;ta.setAttribute('readonly','');
+    ta.style.cssText='position:fixed;top:0;left:0;opacity:0;pointer-events:none';
+    document.body.appendChild(ta);ta.select();
+    let r=false;try{r=document.execCommand('copy')}catch(e){}
+    ta.remove();r?ok():fail();
+  });
+};
+if(mail&&copied)mail.addEventListener('click',e=>{
+  e.preventDefault();
+  copyText(mail.textContent.trim()).then(()=>{
+    copied.textContent='Mail copiado';copied.classList.add('show');
+    grain.burst(160);
+    clearTimeout(copied.t);copied.t=setTimeout(()=>copied.classList.remove('show'),1800);
+  },()=>{location.href=mail.href});
 });
 
-/* ---------- experiencia: la tele ---------- */
+/* tele */
 const tv=document.getElementById('tv');
 if(tv){
   html.classList.add('has-tv');
@@ -177,7 +176,6 @@ if(tv){
       grain.burst(380);
     }
   };
-  // con la tele fijada, los botones mueven el scroll para que scroll y canal coincidan
   const go=n=>{
     n=Math.max(0,Math.min(NJ-1,n));
     if(st&&st.isActive!==undefined&&st.end>st.start){
@@ -195,7 +193,7 @@ if(tv){
     const fits=()=>tv.offsetHeight+headerH()+24<innerHeight;
     const setup=()=>{
       if(st){st.kill(true);st=null}
-      if(!fits())return; // si la tele no entra en pantalla, solo botones
+      if(!fits())return;
       st=ScrollTrigger.create({
         trigger:tv,pin:true,
         start:()=>'top '+top()+'px',
@@ -208,12 +206,10 @@ if(tv){
   }
 }
 
-/* ---------- la señal: de las líneas a las barras ---------- */
+/* la señal */
 if(reduce||!hasGsap||!document.getElementById('signal'))return;
 html.classList.add('has-signal');
 
-// Patrón de prueba en clave "CRT nocturna":
-// blanco envejecido · mostaza · petróleo · verde profundo · magenta oscuro · óxido · azul apagado
 const BARS=['#C5C0B3','#A78E35','#376B73','#2F6656','#824360','#A34E36','#293C83'];
 const ROW2=['#293C83','#11141B','#824360','#11141B','#376B73','#11141B','#C5C0B3'];
 const ROW3=['#1E2B5C','#C5C0B3','#3B2650','#11141B','#07080C','#1C2029','#11141B'];
@@ -221,7 +217,7 @@ const N=BARS.length;
 
 const cv=document.getElementById('signal'), ctx=cv.getContext('2d');
 const off=document.createElement('canvas'), o=off.getContext('2d');
-const fx=document.createElement('canvas'), f=fx.getContext('2d'); // capa reutilizable para el desfase cromático
+const fx=document.createElement('canvas'), f=fx.getContext('2d');
 const slot=document.getElementById('slot'), heroText=document.querySelector('.hero-text');
 let W=0,H=0,dpr=1,P=0,queued=false,mobile=isMobile();
 
@@ -230,6 +226,42 @@ const lerp=(a,b,t)=>a+(b-a)*t;
 const seg=(p,a,b)=>clamp((p-a)/(b-a),0,1);
 const inOut=gsap.parseEase('power2.inOut'), inCubic=gsap.parseEase('power3.in');
 const hash=n=>{const x=Math.sin(n*127.1+311.7)*43758.5453;return x-Math.floor(x)};
+
+/* estática analógica */
+const SNOW=Array.from({length:4},()=>{
+  const t=document.createElement('canvas');t.width=256;t.height=128;
+  const tc=t.getContext('2d'), img=tc.createImageData(256,128), d=img.data;
+  for(let y=0;y<128;y++){
+    const row=.7+Math.random()*.6;
+    let v=0,run=0;
+    for(let x=0;x<256;x++){
+      if(run--<=0){v=Math.random();run=(Math.random()*3)|0}
+      const c=Math.min(255,Math.pow(v,1.3)*255*row), i=(y*256+x)*4;
+      d[i]=c;d[i+1]=c*.97;d[i+2]=c*.93;d[i+3]=255;
+    }
+  }
+  tc.putImageData(img,0,0);return t;
+});
+function snow(c,x,y,w,h,k){
+  if(k<=.01)return;
+  c.save();
+  c.globalCompositeOperation='source-atop';
+  const fill=(a,yy,hh)=>{
+    const tx=x-Math.random()*512, ty=-Math.random()*192;
+    c.save();c.globalAlpha=Math.min(1,a);c.translate(tx,ty);c.scale(2,1.5);
+    c.fillStyle=c.createPattern(SNOW[(Math.random()*SNOW.length)|0],'repeat');
+    c.fillRect(0,(yy-ty)/1.5,(x+w-tx)/2+2,hh/1.5+1);c.restore();
+  };
+  fill(.34*k,y,h);
+  const n=2+((Math.random()*3)|0);
+  for(let i=0;i<n;i++){
+    const bh=h*(.03+Math.random()*.16);
+    fill((.5+Math.random()*.45)*k,y+Math.random()*(h-bh),bh);
+  }
+  c.fillStyle='rgba(211,206,195,1)';
+  for(let i=0;i<5;i++){c.globalAlpha=(.15+Math.random()*.35)*k;c.fillRect(x,y+Math.random()*h,w,1)}
+  c.restore();
+}
 
 function size(){
   mobile=isMobile();
@@ -244,14 +276,14 @@ function scene(p){
   o.clearRect(0,0,W,H);
   const r=slot.getBoundingClientRect();
   const sw=r.width/N, bw=W/N;
-  const strip=seg(p,.45,.52);
+  const strip=seg(p,.32,.39);
   for(let i=0;i<N;i++){
-    const e=inOut(seg(p,.04+i*.02,.36+i*.02)); // cada línea crece hasta ocupar su columna
-    const lift=-(H+40)*inCubic(seg(p,.64+i*.025,.79+i*.025)); // revelación: cada barra se retira hacia arriba
+    const e=inOut(seg(p,.02+i*.015,.26+i*.015));
+    const lift=-(H+40)*inCubic(seg(p,.64+i*.025,.79+i*.025));
     const x0=lerp(r.left+i*sw,i*bw,e), x1=lerp(r.left+(i+1)*sw,(i+1)*bw,e);
     const y0=lerp(r.top,-2,e)+lift, y1=lerp(r.bottom,H+2,e)+lift;
     o.fillStyle=BARS[i];o.fillRect(Math.floor(x0),y0,Math.ceil(x1)-Math.floor(x0),y1-y0);
-    if(strip>0){ // franja inferior del patrón de prueba
+    if(strip>0){
       o.globalAlpha=strip;
       const a=Math.floor(i*bw), w=Math.ceil((i+1)*bw)-a;
       o.fillStyle=ROW2[i];o.fillRect(a,H*.67+lift,w,H*.08);
@@ -261,8 +293,7 @@ function scene(p){
   }
 }
 
-/* ---------- hover: las barras como señal viva ----------
-   Solo con las barras en reposo (antes de que empiece el scroll). No toca el progreso de ScrollTrigger. */
+/* hover */
 const hv={E:0,target:0,x:.5,tx:.5,y:.5,ty:.5,g:null};
 function overBars(x,y){
   const r=slot.getBoundingClientRect();
@@ -279,18 +310,18 @@ addEventListener('pointermove',e=>{
   if(on!==(hv.target===1)){hv.target=on?1:0;queue()}
 },{passive:true});
 html.addEventListener('mouseleave',()=>{hv.target=0;queue()});
-addEventListener('pointerdown',e=>{ // táctil: un toque es un pulso que se apaga solo
+addEventListener('pointerdown',e=>{
   if(e.pointerType!=='touch'||!overBars(e.clientX,e.clientY))return;
   aim(e.clientX,e.clientY);hv.x=hv.tx;hv.y=hv.ty;hv.E=1;hv.target=0;
   glitch(performance.now());queue();
 },{passive:true});
 
-function glitch(now){ // micro-interferencia: dura fracciones de segundo
-  hv.g={until:now+70+Math.random()*130,type:(Math.random()*3)|0,y:Math.random()*.7,h:.12+Math.random()*.3,
+function glitch(now){
+  hv.g={until:now+70+Math.random()*130,type:(Math.random()*4)|0,y:Math.random()*.7,h:.12+Math.random()*.3,
         dx:(Math.random()<.5?-1:1)*(14+Math.random()*44),dy:(Math.random()-.5)*7};
   grain.burst(160);
 }
-function wave(yl,t){ // irregular a propósito: dos ondas desfasadas + saltos escalonados
+function wave(yl,t){
   return .55*Math.sin(yl*.19+t*7.3)+.3*Math.sin(yl*.57-t*11.7)+.9*(hash(Math.floor(yl/5)*3.1+Math.floor(t*14))-.5);
 }
 
@@ -301,7 +332,6 @@ function drawHover(now){
   const cx=r.left+hv.x*r.width, R=Math.max(90,r.width*.2);
   const amp=Math.min(48,r.width*.04)*E;
   const segs=32, segW=r.width/segs, rowH=2;
-  // onda localizada: cada tramo de 2px se corre según la distancia al cursor
   for(let y=r.top;y<r.bottom;y+=rowH){
     const yl=y-r.top, ey=.55+.45*Math.exp(-Math.pow(yl/r.height-hv.y,2)/.06);
     const wv=wave(yl,t)*ey;
@@ -312,23 +342,27 @@ function drawHover(now){
       ctx.drawImage(off,sx*dpr,y*dpr,segW*dpr,rowH*dpr,sx+amp*wx*wv,y,segW,rowH);
     }
   }
-  // micro-glitch
   const g=hv.g;
   if(g&&now>g.until)hv.g=null;
   else if(g){
-    if(g.type===0){ // una franja se corre
+    if(g.type===0){
       const by=r.top+g.y*r.height, bh=g.h*r.height;
       ctx.drawImage(off,r.left*dpr,by*dpr,r.width*dpr,bh*dpr,r.left+g.dx,by,r.width,bh);
-    }else if(g.type===1){ // colores desalineados
+    }else if(g.type===1){
       ctx.globalAlpha=.55;
       ctx.drawImage(off,r.left*dpr,r.top*dpr,r.width*dpr,r.height*dpr,r.left+g.dx*.35,r.top,r.width,r.height);
       ctx.globalAlpha=1;
-    }else{ // salto de imagen
+    }else if(g.type===2){
       ctx.clearRect(r.left-2,r.top-10,r.width+4,r.height+20);
       ctx.drawImage(off,r.left*dpr,r.top*dpr,r.width*dpr,r.height*dpr,r.left+g.dx*.15,r.top+g.dy,r.width,r.height);
+    }else{
+      const seed=Math.floor(now/40);
+      ctx.clearRect(r.left-20,r.top-2,r.width+40,r.height+4);
+      for(let y=r.top;y<r.bottom;y+=2)
+        ctx.drawImage(off,(r.left-20)*dpr,y*dpr,(r.width+40)*dpr,2*dpr,r.left-20+(hash(y*.41+seed)-.5)*14,y,r.width+40,2);
     }
+    snow(ctx,r.left-60,r.top-12,r.width+120,r.height+24,g.type===3?1:.45);
   }
-  // desfase cromático en la zona alterada (copia roja y copia cian, corridas)
   const x0=Math.max(r.left,cx-R), x1=Math.min(r.right,cx+R);
   if(!mobile&&E>.05&&x1>x0){
     const k=(2+6*E)*dpr;
@@ -349,7 +383,6 @@ function drawHover(now){
 function render(now){
   queued=false;
   now=now||performance.now();
-  // energía del hover: sube rápido, se apaga despacio; la posición sigue al cursor con suavizado
   if(P>=.02)hv.target=0;
   hv.E+=(hv.target-hv.E)*(hv.target>hv.E?.2:.06);
   if(hv.E<.003&&!hv.target)hv.E=0;
@@ -362,26 +395,28 @@ function render(now){
   cv.style.visibility='visible';
   scene(P);
   ctx.clearRect(0,0,W,H);
-  const b=Math.sin(Math.PI*seg(P,.52,.63)); // interferencia: corta y controlada
+  const b=Math.max(Math.sin(Math.PI*seg(P,.40,.51)),.85*Math.sin(Math.PI*seg(P,.62,.93)));
   grain.set('signal',b<.02?0:b);
   if(b<.02){
     ctx.drawImage(off,0,0,W,H);
     if(hv.E>0||hv.g)drawHover(now);
-    if(hv.E>0||hv.target||hv.g)queue(); // sigue animando mientras haya hover
+    if(hv.E>0||hv.target||hv.g)queue();
     return;
   }
-  const seed=Math.floor(P*420), rows=mobile?16:28, sh=H/rows, amp=W*.07*b;
+  const seed=Math.floor(P*420), rows=mobile?16:28, sh=H/rows, amp=W*.07*b, jit=(mobile?4:8)*b;
   ctx.save();
   ctx.translate(0,(hash(seed)-.5)*6*b);
-  for(let s=0;s<rows;s++){
-    const shift=hash(s*7+seed)>.74?(hash(s*13+seed*3)-.5)*2*amp:0;
-    ctx.drawImage(off,0,Math.floor(s*sh*dpr),off.width,Math.ceil(sh*dpr)+1,shift,s*sh,W,sh+1/dpr);
+  for(let y=0;y<H;y+=2){
+    const s=Math.floor(y/sh);
+    const shift=(hash(s*7+seed)>.74?(hash(s*13+seed*3)-.5)*2*amp:0)+(hash(y*.37+seed*1.3)-.5)*2*jit;
+    ctx.drawImage(off,0,Math.floor(y*dpr),off.width,Math.ceil(2*dpr),shift,y,W,2);
   }
-  if(!mobile){ // desfase cromático
-    ctx.globalCompositeOperation='screen';ctx.globalAlpha=.32*b;
-    ctx.drawImage(off,-9*b,0,W,H);ctx.drawImage(off,9*b,0,W,H);
+  if(!mobile){
+    ctx.globalCompositeOperation='screen';ctx.globalAlpha=.16*b;
+    ctx.drawImage(off,-7*b,0,W,H);ctx.drawImage(off,7*b,0,W,H);
     ctx.globalCompositeOperation='source-over';ctx.globalAlpha=1;
   }
+  snow(ctx,0,0,W,H,b);
   ctx.restore();
 }
 function queue(){if(!queued){queued=true;requestAnimationFrame(render)}}
@@ -397,16 +432,10 @@ addEventListener('resize',size);
 size();
 if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{ScrollTrigger.refresh();queue()});
 
-/* ---------- arranque: la tele se enciende ----------
-   1. Aparece la señal: una línea horizontal, como un CRT al encenderse.
-   2. La línea es el párpado: se abre el ojo, mira para los costados, se marea, te encuentra y guiña.
-   3. El ojo vuela a su lugar en el header y la señal se corta con un glitch:
-      las barras de prueba caen a la franja del hero (la misma animación del scroll, al revés).
-   Dura unos 3 s. Una vez por sesión. Se saltea con un clic, una tecla o la rueda del mouse. */
+/* arranque */
 function boot(){
   if(!html.classList.contains('booting'))return;
-  if(scrollY>40){html.classList.remove('booting');return} // la página se recargó a mitad de camino
-  try{sessionStorage.setItem('mg-boot','1')}catch(e){}
+  if(scrollY>40){html.classList.remove('booting');return}
   if(lenis)lenis.stop();
 
   const el=document.createElement('div');
@@ -433,14 +462,14 @@ function boot(){
     b.clearRect(0,0,w,h);
     if(st.dark>0){b.globalAlpha=st.dark;b.fillStyle='#11141B';b.fillRect(0,0,w,h);b.globalAlpha=1}
     el.style.setProperty('--boot-a',st.dark.toFixed(3));
-    if(st.line>0){ // la línea de encendido
+    if(st.line>0){
       const lw=st.lineW*w, th=1.5+st.line*1.5;
       b.save();b.globalAlpha=st.line;b.shadowColor='rgba(211,206,195,.85)';b.shadowBlur=20*st.line;
       b.fillStyle='#D3CEC3';b.fillRect(w/2-lw/2,h/2-th/2,lw,th);b.restore();
     }
-    if(st.bars>0){ // las barras de prueba: de pantalla completa a la franja del hero
+    if(st.bars>0){
       const r=slot.getBoundingClientRect(), sw=r.width/N, bw=w/N;
-      const seed=Math.floor(performance.now()/45), slices=st.glitch>0?16:1, sh=h/slices;
+      const seed=Math.floor(performance.now()/45), slices=st.glitch>0?16:1, sh=h/slices, rh=3;
       const rects=[];
       for(let i=0;i<N;i++){
         const e=inOut(clamp((st.collapse-i*.05)/.7,0,1));
@@ -450,64 +479,55 @@ function boot(){
       rects.forEach(([x0,x1,y0,y1],i)=>{
         b.fillStyle=BARS[i];
         if(st.glitch<=0){b.fillRect(Math.floor(x0),y0,Math.ceil(x1)-Math.floor(x0),y1-y0);return}
-        for(let s=0;s<slices;s++){ // franjas corridas
-          const sy=Math.max(y0,s*sh), ey=Math.min(y1,(s+1)*sh);
-          if(ey<=sy)continue;
-          const shift=hash(s*7+seed)>.62?(hash(s*13+seed*3)-.5)*w*.14*st.glitch:0;
-          b.fillRect(Math.floor(x0+shift),sy,Math.ceil(x1-x0)+1,ey-sy);
+        for(let y=Math.floor(y0);y<y1;y+=rh){
+          const s=Math.floor(y/sh);
+          const shift=(hash(s*7+seed)>.62?(hash(s*13+seed*3)-.5)*w*.14*st.glitch:0)+(hash(y*.29+seed*1.7)-.5)*16*st.glitch;
+          b.fillRect(Math.floor(x0+shift),y,Math.ceil(x1-x0)+1,Math.min(rh,y1-y));
         }
       });
-      if(st.glitch>0){ // desfase cromático
-        b.globalCompositeOperation='screen';b.globalAlpha=.3*st.glitch;
+      if(st.glitch>0){
+        b.globalCompositeOperation='screen';b.globalAlpha=.16*st.glitch;
         rects.forEach(([x0,x1,y0,y1],i)=>{b.fillStyle=BARS[i];b.fillRect(x0-10*st.glitch,y0,x1-x0,y1-y0);b.fillRect(x0+10*st.glitch,y0,x1-x0,y1-y0)});
-        b.globalCompositeOperation='source-over';
+        b.globalCompositeOperation='source-over';b.globalAlpha=1;
+        snow(b,0,0,w,h,st.glitch);
       }
       b.globalAlpha=1;
     }
   }
 
-  // hacia dónde mirar cuando "te encuentra": el cursor si se movió, si no, de frente
   const aimAt=k=>{if(!pt)return 0;const dx=pt[0]-w/2, dy=pt[1]-h/2, d=Math.hypot(dx,dy)||1;return (k==='x'?dx:dy)/d*R*.7};
-  // a dónde vuela: el ojo del header, con sus colores de la paleta actual
   const fly=()=>{
     const t=headerEye.getBoundingClientRect(), cs=getComputedStyle(headerEye), ps=getComputedStyle(headerEye.firstElementChild);
     return{x:t.left+t.width/2-w/2,y:t.top+t.height/2-h/2,s:t.width/size,bg:cs.backgroundColor,pb:ps.backgroundColor};
   };
   let to=null;
-  const T=()=>to||(to=fly()); // se calcula al empezar el vuelo (también si se salteó la intro)
+  const T=()=>to||(to=fly());
 
   gsap.set(eyeEl,{scaleY:.03});
   const tl=gsap.timeline({onUpdate:draw,onComplete:done});
   tl
-    // 1. aparece la señal
     .to(st,{line:1,lineW:.55,duration:.28,ease:'power2.out'},.12)
     .to(st,{lineW:1,duration:.1,ease:'power1.in'})
     .to(st,{lineW:size/Math.max(w,1),duration:.22,ease:'power3.inOut'},'+=.06')
-    // 2. la línea es el párpado: se abre el ojo
     .set(eyeEl,{autoAlpha:1})
     .to(st,{line:0,duration:.08})
     .to(eyeEl,{scaleY:1,duration:.32,ease:'back.out(2.4)'},'<')
-    //    mira para todos lados y se marea
     .to(pupil,{x:-R,duration:.07,ease:'power3.out'},'+=.12')
     .to(pupil,{x:R,duration:.07,ease:'power3.out'},'+=.12')
     .to(roll,{a:Math.PI*2,duration:.38,ease:'power1.inOut',onUpdate(){gsap.set(pupil,{x:Math.cos(roll.a)*R,y:Math.sin(roll.a)*R*.85})}},'+=.04')
-    //    te encuentra: te mira, se le dilata la pupila y guiña
     .to(pupil,{x:()=>aimAt('x'),y:()=>aimAt('y'),scale:1.6,duration:.14,ease:'back.out(3)'})
     .to(eyeEl,{scaleY:.06,duration:.06,yoyo:true,repeat:1,ease:'power2.in'},'+=.18')
     .to(pupil,{x:0,y:0,scale:1,duration:.14},'<')
     .addLabel('exit')
-    // 3. vuela al header…
     .to(eyeEl,{x:()=>T().x,y:()=>T().y,scale:()=>T().s,backgroundColor:()=>T().bg,duration:.45,ease:'power3.inOut'})
     .to(pupil,{backgroundColor:()=>T().pb,duration:.45},'<')
-    // …y la señal se corta: glitch y las barras caen a su lugar
     .add(()=>grain.burst(240),'-=.1')
     .to(st,{bars:1,glitch:1,duration:.05},'<')
-    .to(st,{glitch:0,duration:.24,ease:'power2.out'},'+=.1')
+    .to(st,{glitch:0,duration:.32,ease:'power2.out'},'+=.14')
     .to(st,{collapse:1,duration:.65,ease:'none'},'<')
     .to(st,{dark:0,duration:.4,ease:'power2.inOut'},'<.15')
     .to(eyeEl,{autoAlpha:0,duration:.1},'>-.1');
 
-  // saltear
   const skip=()=>{if(tl.time()<tl.labels.exit)tl.seek('exit')};
   el.addEventListener('pointerdown',skip);
   addEventListener('keydown',skip);

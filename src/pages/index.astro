@@ -24,8 +24,7 @@ const proyectos = await getProyectos();
   <section class="section" id="portfolio">
     <div class="container">
       <div class="title">
-        <h4 class="subtitle">Últimos proyectos</h4>
-        <span class="count">{proyectos.length} sitios</span>
+        <h4 class="subtitle">Proyectos</h4>
       </div>
       <ul class="feed">
         {proyectos.map((p) => <ProjectRow titulo={p.titulo} url={p.url} />)}

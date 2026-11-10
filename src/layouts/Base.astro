@@ -29,9 +29,12 @@ const {
     <meta name="description" content={description} />
     {boot && (
       <script is:inline>
-      /* Arranque (la tele se enciende): se decide antes de pintar para que no se vea el sitio un instante.
-         Una vez por sesión; no corre si la persona pidió menos movimiento. #boot en la URL lo fuerza. */
-      try{if(location.hash==='#boot'||(!sessionStorage.getItem('mg-boot')&&!matchMedia('(prefers-reduced-motion: reduce)').matches))document.documentElement.classList.add('booting')}catch(e){}
+      /* Arranque: al entrar al sitio, no al volver ni navegando adentro. #boot lo fuerza. */
+      try{
+        var nav=(performance.getEntriesByType&&performance.getEntriesByType('navigation')[0]||{}).type;
+        var inside=false;try{inside=!!document.referrer&&new URL(document.referrer).origin===location.origin&&nav!=='reload'}catch(e){}
+        if(location.hash==='#boot'||(nav!=='back_forward'&&!inside&&!matchMedia('(prefers-reduced-motion: reduce)').matches))document.documentElement.classList.add('booting');
+      }catch(e){}
       </script>
     )}
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />

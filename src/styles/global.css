@@ -36,11 +36,10 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 .header{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:var(--bg);border-bottom:1px solid var(--fg);transition:background-color .4s,border-color .4s}
 .header .container{position:relative;display:flex;justify-content:space-between;align-items:center;min-height:64px}
 @media (min-width:992px){.header .container{min-height:90px}}
-.logo{font-weight:500}
-.menu{display:flex;gap:clamp(14px,2.5vw,30px);list-style:none;margin:0;padding:0;font-size:15px}
+.logo,.menu{font-size:12px;text-transform:uppercase;letter-spacing:.1em;font-weight:300}
+.menu{display:flex;gap:clamp(14px,2.5vw,30px);list-style:none;margin:0;padding:0}
 .menu a{text-decoration:underline;text-decoration-color:transparent;text-underline-offset:5px;text-decoration-thickness:1px}
 .menu a:hover{text-decoration-color:currentColor}
-@media (max-width:560px){.menu li:nth-child(1){display:none}}
 
 .eye{position:absolute;left:calc(50% - 20px);top:calc(50% - 20px);width:40px;height:40px;padding:0;border:1px solid var(--fg);border-radius:50%;background:var(--fg);overflow:hidden;cursor:pointer;display:grid;place-items:center;animation:blink 4s ease-in-out infinite;transition:background-color .4s,border-color .4s}
 .eye:hover{animation:shake .82s cubic-bezier(.36,.07,.19,.97) infinite}
@@ -124,7 +123,7 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 .has-tv .job h3{font-size:clamp(32px,4.4vw,56px);max-width:18ch;text-wrap:balance;margin-bottom:clamp(16px,2vw,24px)}
 .job p.desc+p.desc{margin-top:12px}
 .tags{display:flex;flex-wrap:wrap;gap:8px;list-style:none;padding:0;margin:clamp(22px,3vw,32px) 0 0;max-width:min(100%,920px)}
-.tags li{font-size:11px;text-transform:uppercase;letter-spacing:.12em;border:1px solid var(--fg);border-radius:50px;padding:5px 12px;transition:border-color .4s}
+.tags li{font-size:10px;text-transform:uppercase;letter-spacing:.12em;border:1px solid var(--fg);border-radius:50px;padding:5px 12px;transition:border-color .4s}
 .cv{display:inline-block;margin-top:clamp(22px,3vw,32px);font-size:12px;text-transform:uppercase;letter-spacing:.12em;font-weight:500;border-bottom:1px solid var(--fg);padding-bottom:3px}
 .cv:hover{opacity:.6}
 .has-tv .job p.desc{font-size:clamp(15px,1.3vw,18px)}
@@ -149,8 +148,14 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 
 /* contacto */
 .contact{text-align:center}
-.contact h2{font-size:clamp(46px,10vw,120px);font-weight:700;line-height:1;margin:0;letter-spacing:-.02em}
-.contact p{font-weight:300;font-size:clamp(17px,1.6vw,21px);margin:20px auto 28px;max-width:40ch}
+.contact h2{font-size:clamp(32px,4.6vw,60px);font-weight:700;line-height:1.05;margin:0 auto;max-width:16ch;letter-spacing:-.02em;text-wrap:balance}
+.contact p{font-weight:300;font-size:clamp(17px,1.6vw,21px);margin:clamp(28px,3vw,40px) auto 0;max-width:40ch;text-wrap:balance}
+.contact p a{text-decoration:underline;text-underline-offset:5px;text-decoration-thickness:1px;transition:opacity .3s}
+.contact p a:hover{opacity:.65}
+/* mail copiado */
+.mailwrap{position:relative;display:inline-block}
+.copied{position:absolute;bottom:calc(100% + 8px);left:50%;transform:translate(-50%,6px);white-space:nowrap;background:var(--fg);color:var(--bg);border-radius:50px;padding:5px 12px;font-size:10px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;line-height:1.2;opacity:0;pointer-events:none;transition:opacity .25s,transform .25s}
+.copied.show{opacity:1;transform:translate(-50%,0)}
 .mail{display:inline-flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:12px 20px}
 .mail code{font-family:var(--font);font-size:clamp(18px,2.4vw,28px);user-select:all;word-break:break-all}
 .copy{font:inherit;font-size:12px;text-transform:uppercase;letter-spacing:.1em;cursor:pointer;color:var(--fg);background:none;border:1px solid var(--fg);border-radius:50px;padding:8px 16px;transition:.3s all}
