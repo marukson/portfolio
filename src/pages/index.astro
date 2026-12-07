@@ -8,30 +8,30 @@ import Hero from '../components/Hero.astro';
 import ProjectRow from '../components/ProjectRow.astro';
 import Tv from '../components/Tv.astro';
 import Contact from '../components/Contact.astro';
-import { getProyectos } from '../lib/wordpress';
+import { getProyectos, getInicio } from '../lib/wordpress';
 
-const proyectos = await getProyectos();
+// Las dos consultas a WordPress en paralelo
+const [proyectos, inicio] = await Promise.all([getProyectos(), getInicio()]);
 ---
 
 <Base boot>
   <!-- La señal: líneas de color → barras de prueba (la dibuja portfolio.js) -->
   <canvas slot="fuera" id="signal" aria-hidden="true"></canvas>
 
-  <Hero />
+  <Hero titulo={inicio.presentacion.titulo} texto={inicio.presentacion.texto} />
 
-  <div class="signal-space" aria-hidden="true"></div>
 
   <section class="section" id="portfolio">
     <div class="container">
       <div class="title">
-        <h4 class="subtitle">Proyectos</h4>
+        <h4 class="subtitle">{inicio.proyectosTitulo}</h4>
       </div>
       <ul class="feed">
-        {proyectos.map((p) => <ProjectRow titulo={p.titulo} url={p.url} />)}
+        {proyectos.map((p) => <ProjectRow titulo={p.titulo} url={p.url} preview={p.preview} />)}
       </ul>
     </div>
   </section>
 
-  <Tv />
-  <Contact />
+  {inicio.canales.length > 0 && <Tv canales={inicio.canales} cv={inicio.cv} />}
+  <Contact {...inicio.contacto} />
 </Base>

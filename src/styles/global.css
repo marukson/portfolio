@@ -67,19 +67,17 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
   100%{transform:none;text-shadow:none}}
 
 /* presentación */
-.presentation{display:flex;flex-direction:column;align-items:center;text-align:center;padding-block:clamp(90px,16vw,200px) 0}
-.presentation h1{font-size:clamp(34px,5vw,60px);line-height:1.05;font-weight:400;margin:0;max-width:16ch;text-wrap:balance}
+.presentation{display:flex;flex-direction:column;align-items:center;text-align:center;padding-block:clamp(90px,16vw,200px) clamp(64px,9vw,128px)}
+.presentation h1{font-size:clamp(34px,5vw,60px);line-height:1.05;font-weight:400;margin:0 auto;max-width:16ch;text-wrap:balance}
 .presentation p{font-size:clamp(17px,1.6vw,21px);line-height:1.35;font-weight:300;margin:24px auto 0;max-width:44ch;text-wrap:pretty}
+.has-signal .hero-text{position:relative;z-index:16}
 /* franja de barras de color al pie del hero; con la señal activa la dibuja el canvas */
-.bars{display:flex;width:100%;height:clamp(44px,6vw,84px);margin-top:clamp(90px,14vw,180px)}
+.bars{display:flex;width:100%;height:clamp(24px,3vw,44px);margin-top:clamp(90px,14vw,180px)}
 .bars span{flex:1}
 .bars span:nth-child(1){background:#C5C0B3}.bars span:nth-child(2){background:#A78E35}.bars span:nth-child(3){background:#376B73}
 .bars span:nth-child(4){background:#2F6656}.bars span:nth-child(5){background:#824360}.bars span:nth-child(6){background:#A34E36}.bars span:nth-child(7){background:#293C83}
 .has-signal .bars{visibility:hidden}
 
-.signal-space{display:none}
-.has-signal .signal-space{display:block;height:140vh}
-@media (max-width:767px){.has-signal .signal-space{height:100vh}}
 #signal{position:fixed;inset:0;width:100%;height:100%;z-index:15;pointer-events:none;display:none}
 .has-signal #signal{display:block}
 
@@ -99,6 +97,14 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 .feed a:hover h2,.feed a:focus-visible h2{transform:translateX(15px)}
 .seemore{font-size:12px;text-transform:uppercase;letter-spacing:.1em;white-space:nowrap;padding-bottom:.6em}
 @media (max-width:560px){.seemore{display:none}}
+/* preview de proyectos (hover) */
+.preview{position:fixed;left:0;top:0;z-index:30;pointer-events:none;will-change:transform}
+.preview-in{position:absolute;left:0;top:0;width:clamp(260px,24vw,380px);aspect-ratio:16/10;overflow:hidden;background:var(--bg);opacity:0;transform:translate(-50%,-50%) scale(.4);transition:opacity .2s,transform .5s cubic-bezier(.34,1.56,.64,1);will-change:transform}
+.preview.on .preview-in{opacity:1;transform:translate(-50%,-50%) scale(1)}
+.preview img{display:block;width:100%;height:100%;object-fit:cover;object-position:top}
+.preview.pop img{animation:inflate .45s cubic-bezier(.34,1.56,.64,1)}
+@keyframes inflate{from{transform:scale(.88)}to{transform:scale(1)}}
+@media (hover:none),(pointer:coarse){.preview{display:none}}
 
 /* experiencia */
 .jobs{list-style:none;margin:0;padding:0;border-top:1px solid var(--fg)}

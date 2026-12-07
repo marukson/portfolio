@@ -92,6 +92,7 @@ if(!reduce){
   }else{(function raf(t){lenis.raf(t);requestAnimationFrame(raf)})(performance.now())}
 }
 const headerH=()=>document.querySelector('.header').offsetHeight;
+let navScroll=false; // scroll iniciado por un link del menú (no dispara el paso automático de la señal)
 document.querySelectorAll('a[href*="#"]').forEach(a=>{
   const url=new URL(a.href,location.href);
   if(!url.hash||url.pathname!==location.pathname)return;
@@ -100,7 +101,7 @@ document.querySelectorAll('a[href*="#"]').forEach(a=>{
   a.addEventListener('click',e=>{
     e.preventDefault();
     const off=id==='#top'?0:-headerH();
-    if(lenis)lenis.scrollTo(id==='#top'?0:target,{offset:off,duration:1.6});
+    if(lenis){navScroll=true;lenis.scrollTo(id==='#top'?0:target,{offset:off,duration:1.6,onComplete:()=>{navScroll=false}})}
     else window.scrollTo({top:id==='#top'?0:target.getBoundingClientRect().top+scrollY+off,behavior:reduce?'auto':'smooth'});
   });
 });
@@ -156,6 +157,39 @@ if(mail&&copied)mail.addEventListener('click',e=>{
     clearTimeout(copied.t);copied.t=setTimeout(()=>copied.classList.remove('show'),1800);
   },()=>{location.href=mail.href});
 });
+
+/* preview de proyectos */
+const feed=document.querySelector('.feed');
+if(feed&&matchMedia('(hover:hover) and (pointer:fine)').matches){
+  const pv=document.createElement('div');
+  pv.className='preview';pv.setAttribute('aria-hidden','true');
+  pv.innerHTML='<div class="preview-in"><img alt="" decoding="async"></div>';
+  document.body.appendChild(pv);
+  const img=pv.querySelector('img'), links=[...feed.querySelectorAll('a[data-preview]')];
+  new IntersectionObserver((en,ob)=>{
+    if(!en.some(e=>e.isIntersecting))return;
+    links.forEach(a=>{const i=new Image();i.decoding='async';i.src=a.dataset.preview});
+    ob.disconnect();
+  },{rootMargin:'600px'}).observe(feed);
+  let x=0,y=0,r=0,tx=0,ty=0,on=false,raf=0;
+  const tick=()=>{
+    x+=(tx-x)*.14;y+=(ty-y)*.14;
+    r+=(Math.max(-6,Math.min(6,(tx-x)*.05))-r)*.12; // se inclina un poco según la velocidad
+    pv.style.transform=`translate3d(${x.toFixed(2)}px,${y.toFixed(2)}px,0) rotate(${r.toFixed(2)}deg)`;
+    raf=(on||Math.abs(tx-x)+Math.abs(ty-y)+Math.abs(r)>.3)?requestAnimationFrame(tick):0;
+  };
+  const move=e=>{tx=e.clientX;ty=e.clientY;if(!raf)raf=requestAnimationFrame(tick)};
+  links.forEach(a=>a.addEventListener('pointerenter',e=>{
+    if(!on&&!raf){x=tx=e.clientX;y=ty=e.clientY;r=0}
+    if(img.getAttribute('src')!==a.dataset.preview){
+      img.src=a.dataset.preview;
+      if(on&&!reduce){pv.classList.remove('pop');void pv.offsetWidth;pv.classList.add('pop')}
+    }
+    on=true;pv.classList.add('on');move(e);
+  }));
+  feed.addEventListener('pointermove',move,{passive:true});
+  feed.addEventListener('pointerleave',()=>{on=false;pv.classList.remove('on')});
+}
 
 /* tele */
 const tv=document.getElementById('tv');
@@ -276,10 +310,10 @@ function scene(p){
   o.clearRect(0,0,W,H);
   const r=slot.getBoundingClientRect();
   const sw=r.width/N, bw=W/N;
-  const strip=seg(p,.32,.39);
+  const strip=seg(p,.30,.38);
   for(let i=0;i<N;i++){
-    const e=inOut(seg(p,.02+i*.015,.26+i*.015));
-    const lift=-(H+40)*inCubic(seg(p,.64+i*.025,.79+i*.025));
+    const e=inOut(seg(p,.03+i*.016,.27+i*.016));
+    const lift=-(H+40)*inCubic(seg(p,.54,.84));
     const x0=lerp(r.left+i*sw,i*bw,e), x1=lerp(r.left+(i+1)*sw,(i+1)*bw,e);
     const y0=lerp(r.top,-2,e)+lift, y1=lerp(r.bottom,H+2,e)+lift;
     o.fillStyle=BARS[i];o.fillRect(Math.floor(x0),y0,Math.ceil(x1)-Math.floor(x0),y1-y0);
@@ -390,12 +424,12 @@ function render(now){
   if(hv.E>.35&&!hv.g&&Math.random()<.016)glitch(now);
   grain.set('hover',hv.E);
 
-  heroText.style.opacity=(1-seg(P,.06,.22)*.85).toFixed(3);
+  const gb=Math.max(Math.sin(Math.PI*seg(P,.16,.40)),.85*Math.sin(Math.PI*seg(P,.49,.86)));
   if(P>=.999){cv.style.visibility='hidden';grain.set('signal',0);return}
   cv.style.visibility='visible';
   scene(P);
   ctx.clearRect(0,0,W,H);
-  const b=Math.max(Math.sin(Math.PI*seg(P,.40,.51)),.85*Math.sin(Math.PI*seg(P,.62,.93)));
+  const b=gb;
   grain.set('signal',b<.02?0:b);
   if(b<.02){
     ctx.drawImage(off,0,0,W,H);
@@ -421,16 +455,11 @@ function render(now){
 }
 function queue(){if(!queued){queued=true;requestAnimationFrame(render)}}
 
-ScrollTrigger.create({
-  trigger:'#portfolio',
-  start:0,
-  end:'top 30%',
-  onUpdate:s=>{P=s.progress;queue()},
-  onRefresh:s=>{P=s.progress;queue()}
-});
+// las barras se quedan en su lugar: solo se redibujan al scrollear (siguen al hero) y con el hover
+addEventListener('scroll',queue,{passive:true});
 addEventListener('resize',size);
 size();
-if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{ScrollTrigger.refresh();queue()});
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(queue);
 
 /* arranque */
 function boot(){

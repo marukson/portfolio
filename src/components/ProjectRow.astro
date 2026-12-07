@@ -3,13 +3,14 @@
 interface Props {
   titulo: string;
   url: string;
+  preview?: string;
 }
 
-const { titulo, url } = Astro.props;
+const { titulo, url, preview } = Astro.props;
 ---
 
 <li>
-  <a href={url} target="_blank" rel="noopener">
+  <a href={url} target="_blank" rel="noopener" data-preview={preview}>
     <h2 set:html={titulo} />
     <span class="seemore">Visitar sitio ↗</span>
   </a>

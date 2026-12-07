@@ -1,11 +1,19 @@
 ---
 // Presentación. Las 7 líneas de color de abajo son el punto de partida de la señal.
+// Los textos vienen de ACF (Inicio → Presentación).
+import { lineas, parrafos } from '../lib/texto';
+
+interface Props {
+  titulo: string;
+  texto: string;
+}
+const { titulo, texto } = Astro.props;
 ---
 
 <section class="presentation container" id="hero">
   <div class="hero-text">
-    <h1>Diseño y desarrollo web a medida</h1>
-    <p>Colaboro con agencias y marcas que quieren diferenciarse con proyectos hechos para durar y dar resultados. Con foco en la identidad visual, rendimiento y usabilidad.</p>
+    <h1 set:html={lineas(titulo)} />
+    {parrafos(texto).map((p) => <p set:html={p} />)}
   </div>
   <div class="bars" id="slot" aria-hidden="true">
     {Array.from({ length: 7 }, () => <span></span>)}

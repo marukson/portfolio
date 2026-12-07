@@ -1,54 +1,16 @@
 ---
 /*
- * "Sobre mí": la tele con tres canales.
- * El contenido vive en este array; el HTML se arma recorriéndolo.
- * Para sumar un canal, agregá un objeto (y los presets se generan solos).
- * El link del CV viene de WordPress (campo ACF "cv" de la página de inicio).
+ * "Sobre mí": la tele, un canal por fila del repetidor de ACF (Inicio → Tele → Canales).
+ * Para sumar un canal, agregá una fila en WordPress (y los presets se generan solos).
  */
-import { getCV } from '../lib/wordpress';
+import type { Canal } from '../lib/wordpress';
+import { parrafos, lista } from '../lib/texto';
 
-const cvUrl = await getCV();
-interface Canal {
-  nombre: string;
-  titulo: string;
-  textos: string[];
-  etiquetas?: { label: string; items: string[] };
-  cv?: string;
+interface Props {
+  canales: Canal[];
+  cv: string; // URL del PDF; si está vacío, no se muestra el link
 }
-
-const canales: Canal[] = [
-  {
-    nombre: 'Web',
-    titulo: 'Desarrollo web',
-    textos: [
-      'Desarrollo sitios web a medida, principalmente sobre WordPress. Me especializo en frontend, temas personalizados, contenido autoadministrable e implementación de funcionalidades e interacciones.',
-    ],
-    etiquetas: {
-      label: 'Herramientas',
-      items: ['WordPress', 'WooCommerce', 'Gutenberg', 'PHP', 'ACF', 'Elementor', 'Divi', 'Astro', 'API REST', 'HTML', 'CSS', 'JavaScript', 'Tailwind', 'GSAP', 'ScrollTrigger', 'Bootstrap', 'Git', 'SEO técnico', 'Figma'],
-    },
-  },
-  {
-    nombre: 'Diseño / UX',
-    titulo: 'Diseño & UX',
-    textos: [
-      'Diseño interfaces pensando en quién las va a usar: jerarquía clara, recorridos simples y una identidad visual que se sostiene en cada pantalla. Trabajo del boceto en Figma al código, cuidando que el sitio se vea bien y funcione igual de bien en cualquier dispositivo.',
-    ],
-    etiquetas: {
-      label: 'Herramientas y conocimientos',
-      items: ['UX/UI', 'Prototipado', 'Figma', 'Illustrator', 'Photoshop', 'Diseño de interfaces', 'Diseño responsive', 'Identidad visual'],
-    },
-  },
-  {
-    nombre: 'Sobre mí',
-    titulo: 'Hola, soy Maru.',
-    textos: [
-      'Soy diseñadora industrial de formación y desarrolladora web por elección. Empecé trabajando en diseño de productos, identidad visual y comunicación, hasta encontrar en el desarrollo frontend un lugar donde combinar mis intereses por el diseño y la tecnología.',
-      'Actualmente desarrollo sitios web a medida y sigo explorando nuevas herramientas y formas de crear experiencias digitales.',
-    ],
-    cv: cvUrl, // si está vacío, no se muestra el link
-  },
-];
+const { canales, cv } = Astro.props;
 
 const ch = (n: number) => `CH ${String(n + 1).padStart(2, '0')}`;
 ---
@@ -58,21 +20,24 @@ const ch = (n: number) => `CH ${String(n + 1).padStart(2, '0')}`;
     <div class="tv" id="tv">
       <div class="screen">
         <ul class="jobs" id="jobs" aria-live="polite">
-          {canales.map((canal, i) => (
+          {canales.map((canal, i) => {
+            const etiquetas = lista(canal.etiquetas);
+            return (
             <li class="job" data-label={canal.nombre}>
               <div class="when">{`${ch(i)} · ${canal.nombre}`}</div>
               <div>
                 <h3>{canal.titulo}</h3>
-                {canal.textos.map((texto) => <p class="desc">{texto}</p>)}
-                {canal.etiquetas && (
-                  <ul class="tags" aria-label={canal.etiquetas.label}>
-                    {canal.etiquetas.items.map((item) => <li>{item}</li>)}
+                {parrafos(canal.texto).map((p) => <p class="desc" set:html={p} />)}
+                {etiquetas.length > 0 && (
+                  <ul class="tags" aria-label="Herramientas y conocimientos">
+                    {etiquetas.map((item) => <li>{item}</li>)}
                   </ul>
                 )}
-                {canal.cv && <a class="cv" href={canal.cv} target="_blank" rel="noopener">Ver mi CV ↗</a>}
+                {canal.mostrarCV && cv && <a class="cv" href={cv} target="_blank" rel="noopener">Ver mi CV ↗</a>}
               </div>
             </li>
-          ))}
+            );
+          })}
         </ul>
         <div class="static" aria-hidden="true"></div>
       </div>
@@ -80,7 +45,7 @@ const ch = (n: number) => `CH ${String(n + 1).padStart(2, '0')}`;
         <div class="presets">
           <span class="led" aria-hidden="true"></span>
           {canales.map((canal, i) => (
-            <button class="ch" type="button" aria-pressed={i === 0 ? 'true' : 'false'} aria-label={`Canal ${i + 1}: ${canal.titulo}`}>{i + 1}</button>
+            <button class="ch" type="button" aria-pressed={i === 0 ? 'true' : 'false'} aria-label={`Canal ${i + 1}: ${canal.nombre}`}>{i + 1}</button>
           ))}
         </div>
         <div class="arrows">

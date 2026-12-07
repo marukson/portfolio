@@ -1,10 +1,20 @@
 ---
-const email = 'maru.garciam@gmail.com';
+// Contacto. Los datos vienen de ACF (Inicio → Contacto). Cada parte aparece solo si el dato está cargado.
+interface Props {
+  titulo: string;
+  email: string;
+  whatsapp: string; // solo números, con código de país
+}
+const { titulo, email, whatsapp } = Astro.props;
 ---
 
 <section class="section contact" id="contacto">
   <div class="container">
-    <h2>¿Tenés un proyecto en mente?</h2>
-    <p>Mandame un mail a <span class="mailwrap"><a class="mailcopy" id="email" href={`mailto:${email}`}>{email}</a><span class="copied" id="copied" role="status" aria-live="polite"></span></span> o escribime por <a href="https://wa.me/5492615889861" target="_blank" rel="noopener">WhatsApp</a>.</p>
+    <h2>{titulo}</h2>
+    {(email || whatsapp) && (
+      <p>
+        {email && <Fragment>Mandame un mail a <span class="mailwrap"><a class="mailcopy" id="email" href={`mailto:${email}`}>{email}</a><span class="copied" id="copied" role="status" aria-live="polite"></span></span></Fragment>}{whatsapp && <Fragment>{email ? ' o escribime' : 'Escribime'} por <a href={`https://wa.me/${whatsapp}`} target="_blank" rel="noopener">WhatsApp</a></Fragment>}.
+      </p>
+    )}
   </div>
 </section>
